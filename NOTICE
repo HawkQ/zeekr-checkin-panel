@@ -1,0 +1,27 @@
+极氪签到（zeekr-checkin-panel）
+https://github.com/yixunwl/zeekr-checkin-panel
+
+Copyright (c) 2026 yixunwl
+
+本项目的源代码依据 MIT 许可证分发，完整条款见 LICENSE 文件。
+
+────────────────────────────────────────
+
+本许可仅适用于本项目自身的源代码，不适用于任何第三方服务、接口、
+商标、内容或数据。
+
+本项目不授予任何上游（极氪 / Zeekr 及其关联公司）接口或服务的任何权利。
+使用者仍需自行遵守上游的服务条款、用户协议及所在地法律法规。
+
+本项目与极氪（Zeekr）及其关联公司无任何隶属、合作、授权或背书关系。
+「极氪」「Zeekr」等名称与标识归其权利人所有，此处仅用于说明适用对象。
+
+再分发（源码或二进制形式）时，请保留本文件与 LICENSE 中的版权声明，
+并在你的项目说明中注明原始出处。
+
+────────────────────────────────────────
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH
+THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

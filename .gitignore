@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# 运行时数据：含账号 Token、执行记录，绝不要提交
+data/*
+!data/.gitkeep
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

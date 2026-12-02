@@ -1,0 +1,10 @@
+* text=auto
+
+# 脚本按各自平台的换行，避免在 Linux / macOS 上跑不起来
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# 图片与二进制按原样
+*.png binary
+*.ico binary
+*.db binary

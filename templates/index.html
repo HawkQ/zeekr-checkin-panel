@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>极氪签到</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">极</div>
+      <div class="brand-text">
+        <h1>极氪签到</h1>
+      </div>
+    </div>
+
+    <div class="side-head">
+      <span>账号 <em id="acc-count">0</em></span>
+      <button class="icon-btn" id="btn-add" title="添加账号">+</button>
+    </div>
+    <div class="account-list" id="account-list"></div>
+
+    <div class="side-foot">
+      <div class="sched" id="sched-chip">
+        <span class="dot"></span><span id="sched-text">定时未开启</span>
+      </div>
+      <div class="foot-links">
+        <button class="link-btn" id="btn-settings">定时与设置</button>
+        <button class="link-btn" id="btn-logout">退出</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ 主区域 ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2>签到概览</h2>
+        <p id="today-line">—</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn theme-btn" id="btn-theme" title="切换主题">🌙</button>
+        <button class="btn primary" id="btn-run-all">
+          <span class="spark">⚡</span> 一键全部执行
+        </button>
+      </div>
+    </header>
+
+    <!-- 统计卡片 -->
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">今日签到</div>
+        <div class="stat-value"><span id="st-today">0</span><small>/ <span id="st-total-acc">0</span></small></div>
+        <div class="stat-hint" id="st-today-hint">还没有执行记录</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累计碎片</div>
+        <div class="stat-value" id="st-debris">0</div>
+        <div class="stat-hint">🧩 个</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累计能量球</div>
+        <div class="stat-value" id="st-walk">0</div>
+        <div class="stat-hint">♻️ g</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">累计极值</div>
+        <div class="stat-value" id="st-integral">0</div>
+        <div class="stat-hint">🏆 个</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- 执行控制 + 日志 -->
+      <section class="card run-card">
+        <div class="card-head">
+          <h3>执行控制</h3>
+          <span class="badge" id="run-state">空闲</span>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            <label>模式</label>
+            <div class="segmented" id="mode-seg">
+              <button data-mode="all" class="active">全流程</button>
+              <button data-mode="sign">只签到</button>
+              <button data-mode="claim">只领取</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>步数</label>
+            <div class="row">
+              <input id="steps-input" placeholder="随机 15000-25000" />
+              <button class="mini" data-steps="15000-25000">随机</button>
+              <button class="mini" data-steps="off">跳过</button>
+            </div>
+          </div>
+          <div class="field inline">
+            <label class="switch">
+              <input type="checkbox" id="poll-input" />
+              <span class="track"></span>
+              <span>领取轮询</span>
+            </label>
+            <span class="tip">开启后最多观察 10 分钟，等延迟入账的奖励</span>
+          </div>
+        </div>
+
+        <div class="run-actions">
+          <button class="btn primary block" id="btn-run-sel">执行选中账号</button>
+          <button class="btn ghost" id="btn-clear-log">清空日志</button>
+        </div>
+
+        <div class="term-filter" id="term-filter"></div>
+        <div class="terminal" id="terminal">
+          <div class="term-empty">点击「执行」，日志会实时显示在这里</div>
+        </div>
+      </section>
+
+      <!-- 趋势图 -->
+      <section class="card chart-card">
+        <div class="card-head">
+          <h3>近 14 天趋势</h3>
+          <div class="segmented sm" id="chart-seg">
+            <button data-key="debris" class="active">碎片</button>
+            <button data-key="walk">能量球</button>
+            <button data-key="integral">极值</button>
+            <button data-key="steps">步数</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chart"></div>
+        <div class="chart-foot" id="chart-foot"></div>
+      </section>
+    </div>
+
+    <!-- 热力图 -->
+    <section class="card">
+      <div class="card-head">
+        <h3>签到热力图</h3>
+        <div class="legend">
+          <span>少</span>
+          <i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i>
+          <span>多</span>
+        </div>
+      </div>
+      <div class="heat" id="heatmap"></div>
+    </section>
+
+    <!-- 历史 -->
+    <section class="card">
+      <div class="card-head">
+        <h3>执行记录</h3>
+        <button class="link-btn" id="btn-refresh">刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>时间</th><th>账号</th><th>模式</th><th>步数</th>
+              <th>碎片</th><th>能量球</th><th>极值</th><th>结果</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ 添加账号 ============ -->
+<div class="modal-mask" id="modal-account">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="acc-modal-title">添加账号</h3>
+      <button class="icon-btn" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="acc-tabs">
+        <button class="tab active" data-tab="sms">手机号验证码</button>
+        <button class="tab" data-tab="token">粘贴 Token</button>
+      </div>
+
+      <div class="pane" id="pane-sms">
+        <div class="field">
+          <label>备注名（可选）</label>
+          <input id="sms-name" placeholder="留空则用昵称 / 手机尾号" />
+        </div>
+        <div class="field">
+          <label>手机号</label>
+          <div class="phone-row">
+            <span class="prefix">+86</span>
+            <input id="sms-phone" inputmode="numeric" maxlength="13" placeholder="11 位手机号" />
+          </div>
+        </div>
+        <div class="field">
+          <label>短信验证码</label>
+          <div class="row">
+            <input id="sms-code" inputmode="numeric" maxlength="6" placeholder="4~6 位验证码" />
+            <button class="mini" id="btn-send-code">获取验证码</button>
+          </div>
+        </div>
+        <div class="sms-status" id="sms-status"></div>
+        <p class="hint">
+          登录走 <b>微信小程序身份</b>（<code>toc_mini_zeekrlife</code>），和 App 是两种并存的入口，
+          不会把手机上的 App 顶下线。拿到的 Token 有效期约一年。
+        </p>
+      </div>
+
+      <div class="pane" id="pane-token" hidden>
+        <div class="field">
+          <label>备注名</label>
+          <input id="acc-name" placeholder="例如：主账号（可留空自动取）" />
+        </div>
+        <div class="field">
+          <label>Token</label>
+          <textarea id="acc-token" rows="4" placeholder="粘贴 Bearer eyJhbGciOi... （会自动去掉引号/空格/零宽字符）"></textarea>
+        </div>
+        <div class="token-preview" id="token-preview"></div>
+        <p class="hint">
+          获取方式：手机端抓包极氪 App 请求头里的 <code>Authorization</code>。
+          Token 只保存在本机 <code>data/zeekr.db</code>。
+        </p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btn-sms-login">登录并添加</button>
+      <button class="btn primary" id="btn-save-acc">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 设置 ============ -->
+<div class="modal-mask" id="modal-settings">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>定时与设置</h3>
+      <button class="icon-btn" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <label class="switch big">
+        <input type="checkbox" id="sched-enabled" />
+        <span class="track"></span>
+        <span>每天自动签到</span>
+      </label>
+
+      <div class="field">
+        <label>随机时间段（北京时间）</label>
+        <div class="row time-row">
+          <input type="time" id="sched-start" value="07:00" />
+          <span class="dash">至</span>
+          <input type="time" id="sched-end" value="09:00" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>补领延后（分钟）</label>
+        <input type="number" id="sched-delay" min="1" max="180" value="10" />
+      </div>
+
+      <div class="sched-preview" id="sched-preview">—</div>
+
+      <p class="hint">
+        每天在这个时间段内<b>随机挑一个时刻</b>执行，第二天重新随机，不会固定在同一分钟。<br />
+        主任务跑完后 N 分钟再自动补领一次（奖励 1~3 分钟才入账）。<br />
+        面板需要保持运行，定时才会触发。
+      </p>
+
+      <div class="divider"></div>
+      <div class="field">
+        <label>修改访问密钥</label>
+        <div class="row">
+          <input type="password" id="key-old" placeholder="原密钥" />
+          <input type="password" id="key-new" placeholder="新密钥（至少 6 位）" />
+        </div>
+      </div>
+      <button class="btn ghost" id="btn-change-key">修改密钥</button>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn primary" id="btn-save-settings">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 记录详情 ============ -->
+<div class="modal-mask" id="modal-run">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3 id="run-modal-title">执行详情</h3>
+      <button class="icon-btn" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="terminal tall" id="run-detail-log"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<!-- ============ 账号日志抽屉 ============ -->
+<div class="drawer-mask" id="drawer-mask"></div>
+<aside class="drawer" id="acc-drawer">
+  <div class="drawer-head">
+    <div class="drawer-title-wrap">
+      <h3 id="drawer-name">账号</h3>
+      <p id="drawer-sub">—</p>
+    </div>
+    <button class="icon-btn" id="drawer-close">×</button>
+  </div>
+  <div class="drawer-stats" id="drawer-stats"></div>
+  <div class="drawer-body">
+    <div class="drawer-label">执行记录 <span id="drawer-count"></span></div>
+    <div id="drawer-runs"></div>
+  </div>
+</aside>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

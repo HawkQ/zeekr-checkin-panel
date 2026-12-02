@@ -93,6 +93,74 @@ Windows 直接双击 `run.bat`（会自动装依赖）；macOS / Linux 用 `./ru
 
 侧栏会显示「下次 12-03 08:32」。**面板需要保持运行**，定时才会触发。
 
+## 公网 / 局域网部署
+
+> ⚠️ **公网部署提示**
+> 服务自身只提供**明文 HTTP**，没有内置 TLS。若要暴露到公网，请务必置于 **HTTPS 反向代理**
+> 之后（Nginx / Caddy 等）并配置**访问限流**；仅在本机或私有网络使用时可以直接运行。
+
+开放之前先确认三件事：
+
+1. **访问密钥够强**：首次进入时设置，至少 12 位，别用日期、手机号、`admin`、`123456`；
+2. **不做端口转发**：默认只监听 `127.0.0.1`，不要在路由器上把 8000 映射出去；
+3. **必须 HTTPS**：明文传输时，访问密钥和会话都可能被中间人截获。
+
+### 对外开放启动
+
+```bash
+HOST=0.0.0.0 PORT=8000 COOKIE_SECURE=1 python app.py
+```
+
+| 变量 | 作用 |
+| --- | --- |
+| `HOST=0.0.0.0` | 监听所有网卡（默认 `127.0.0.1`，只允许本机） |
+| `PORT` | 端口，默认 `8000` |
+| `COOKIE_SECURE=1` | 会话 Cookie 只在 HTTPS 下发送，**配好反代后再开**，否则登录会失败 |
+
+### Nginx 反向代理示例
+
+```nginx
+limit_req_zone $binary_remote_addr zone=zeekr:10m rate=5r/s;
+
+server {
+    listen 443 ssl http2;
+    server_name zeekr.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/zeekr.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/zeekr.example.com/privkey.pem;
+
+    location / {
+        limit_req zone=zeekr burst=10 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+### Caddy 反向代理示例（自动申请证书）
+
+```
+zeekr.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+> 反代之后，服务看到的来源 IP 会变成 `127.0.0.1`，防爆破计数会按这个 IP 累积。
+> 所以公网场景建议在**反代层**再做一次限流（即上面的 `limit_req`）。
+
+### 不想折腾 HTTPS 的最省事做法
+
+**别开公网**，用 SSH 隧道：
+
+```bash
+ssh -L 8000:127.0.0.1:8000 你的服务器
+```
+
+然后在本机打开 `http://127.0.0.1:8000`。流量走 SSH 加密，服务器上不需要暴露任何端口，
+也不需要证书。
+
 ## 目录结构
 
 ```
@@ -228,8 +296,8 @@ Token 复制不完整，`Bearer eyJ...` 必须三段齐全。
 | 会话 | Cookie HttpOnly + SameSite=Lax，30 天绝对有效期；登录时清空会话防固定 |
 | Token | **只在服务端**：接口只返回「是否有效 + 到期时间」，不下发任何 Token 片段，日志里也不会出现 |
 
-默认只监听 `127.0.0.1`。若要局域网访问，请 `HOST=0.0.0.0` 启动，并务必设强密钥、
-最好前面挂一层 HTTPS 反代（此时可把 `SESSION_COOKIE_SECURE` 打开）。
+默认只监听 `127.0.0.1`。对外开放的完整做法（含 `HOST` / `COOKIE_SECURE` 与反代示例）
+见 [公网 / 局域网部署](#公网--局域网部署)。
 
 忘记访问密钥：删除 `data/zeekr.db` 里 `kv` 表的 `access_salt`、`access_digest` 两条记录
 （或直接从备份恢复），重启后重新设置。

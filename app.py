@@ -48,6 +48,9 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     MAX_CONTENT_LENGTH=512 * 1024,  # 请求体上限，挡超大 body
 )
+# 放在 HTTPS 反向代理之后时置 COOKIE_SECURE=1，会话 Cookie 将只在 HTTPS 下发送
+if os.environ.get("COOKIE_SECURE", "").lower() in ("1", "true", "yes", "on"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 SESSION_MAX_AGE = 30 * 86400
 MUTATING = {"POST", "PUT", "PATCH", "DELETE"}

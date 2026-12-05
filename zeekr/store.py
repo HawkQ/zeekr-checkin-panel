@@ -362,7 +362,10 @@ def get_settings():
     with db() as conn:
         rows = conn.execute("SELECT k,v FROM kv").fetchall()
     out = dict(DEFAULT_SETTINGS)
+    out["wxpusher_configured"] = False
     for r in rows:
+        if r["k"] == "wxpusher_spt":
+            out["wxpusher_configured"] = bool(json.loads(r["v"]))
         if r["k"] not in DEFAULT_SETTINGS:
             continue
         try:
@@ -375,7 +378,7 @@ def get_settings():
 def set_settings(patch):
     with _lock, db() as conn:
         for k, v in patch.items():
-            if k in DEFAULT_SETTINGS:
+            if k in DEFAULT_SETTINGS or k == "wxpusher_spt":
                 conn.execute(
                     "INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
                     (k, json.dumps(v, ensure_ascii=False)),

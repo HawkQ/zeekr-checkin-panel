@@ -270,6 +270,19 @@
       </p>
 
       <div class="divider"></div>
+      <label class="switch big">
+        <input type="checkbox" id="wxpusher-enabled" />
+        <span class="track"></span>
+        <span>WxPusher 结果通知</span>
+      </label>
+      <div class="field">
+        <label for="wxpusher-spt">WxPusher SPT</label>
+        <input type="password" id="wxpusher-spt" placeholder="SPT_..." autocomplete="off" />
+        <p class="hint">执行结束后推送成功和失败结果。测试推送使用当前输入或已保存的 SPT。</p>
+      </div>
+      <button class="btn ghost" id="btn-test-wxpusher">测试推送</button>
+
+      <div class="divider"></div>
       <div class="field">
         <label>修改访问密钥</label>
         <div class="row">

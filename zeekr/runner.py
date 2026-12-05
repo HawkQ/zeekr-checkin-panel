@@ -5,7 +5,7 @@ import threading
 import time
 import uuid
 
-from . import store
+from . import store, wxpusher
 from .core import ZeekrCheckin
 from .crypto import cst_day, now_cst_str
 
@@ -154,6 +154,7 @@ class JobManager:
                     % (result.get("title") or "执行结束", float(result.get("duration") or duration)),
                     item["name"],
                 )
+            wxpusher.notify_job(job, params.get("mode", "all"))
         finally:
             job.status = "done"
             job.finished_at = now_cst_str()

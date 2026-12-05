@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 from flask import Flask, jsonify, redirect, render_template, request, session
 
-from zeekr import auth, runner, security, store
+from zeekr import auth, runner, security, store, wxpusher
 from zeekr.core import fetch_app_version
 from zeekr.crypto import (
     CST,
@@ -523,6 +523,15 @@ def api_get_settings():
 def api_set_settings():
     body = request.get_json(silent=True) or {}
     patch = {}
+    spt = str(body.get("wxpusher_spt") or "").strip()
+    if spt:
+        if not wxpusher.valid_spt(spt):
+            return fail("请填写有效的 WxPusher SPT")
+        patch["wxpusher_spt"] = spt
+    if "notify" in body:
+        patch["notify"] = security.as_bool(body["notify"])
+        if patch["notify"] and not (spt or store.get_kv("wxpusher_spt")):
+            return fail("请先填写 WxPusher SPT")
     if "schedule_enabled" in body:
         patch["schedule_enabled"] = security.as_bool(body["schedule_enabled"])
     for key in ("window_start", "window_end"):
@@ -542,6 +551,18 @@ def api_set_settings():
         patch["next_main_at"] = ""
         patch["next_claim_at"] = ""
     return jsonify({"ok": True, "settings": store.set_settings(patch)})
+
+
+@app.post("/api/settings/wxpusher/test")
+def api_test_wxpusher():
+    body = request.get_json(silent=True) or {}
+    spt = str(body.get("wxpusher_spt") or "").strip() or store.get_kv("wxpusher_spt", "")
+    if not wxpusher.valid_spt(spt):
+        return fail("请填写有效的 WxPusher SPT")
+    error = wxpusher.send(spt, "极氪签到 · 测试推送", "收到此消息表示面板的 WxPusher 推送已连通。")
+    if error:
+        return fail(error, 502)
+    return jsonify({"ok": True, "msg": "WxPusher 已受理，请检查手机通知"})
 
 
 # ---------------- 定时调度（窗口内随机） ----------------

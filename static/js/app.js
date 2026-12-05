@@ -831,6 +831,9 @@ function renderSettings() {
   $("#sched-start").value = s.window_start || "07:00";
   $("#sched-end").value = s.window_end || "09:00";
   $("#sched-delay").value = s.claim_delay || 10;
+  $("#wxpusher-enabled").checked = !!s.notify;
+  $("#wxpusher-spt").value = "";
+  $("#wxpusher-spt").placeholder = s.wxpusher_configured ? "已保存，留空保留原 SPT" : "SPT_...";
   renderSchedChip();
   updateSchedPreview();
 }
@@ -869,15 +872,22 @@ function updateSchedPreview() {
 }
 
 async function saveSettings() {
+  const patch = {
+    schedule_enabled: $("#sched-enabled").checked,
+    window_start: $("#sched-start").value,
+    window_end: $("#sched-end").value,
+    claim_delay: Number($("#sched-delay").value || 10),
+    notify: $("#wxpusher-enabled").checked,
+  };
+  for (const key of Object.keys(patch)) {
+    if (patch[key] === state.settings[key]) delete patch[key];
+  }
+  const spt = $("#wxpusher-spt").value.trim();
+  if (spt) patch.wxpusher_spt = spt;
   try {
     const d = await api("/api/settings", {
       method: "POST",
-      body: JSON.stringify({
-        schedule_enabled: $("#sched-enabled").checked,
-        window_start: $("#sched-start").value,
-        window_end: $("#sched-end").value,
-        claim_delay: Number($("#sched-delay").value || 10),
-      }),
+      body: JSON.stringify(patch),
     });
     state.settings = d.settings;
     const meta = await api("/api/meta");
@@ -910,6 +920,21 @@ $("#btn-settings").onclick = () => {
   $("#modal-settings").classList.add("show");
 };
 $("#btn-save-settings").onclick = saveSettings;
+$("#btn-test-wxpusher").onclick = async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const d = await api("/api/settings/wxpusher/test", {
+      method: "POST",
+      body: JSON.stringify({ wxpusher_spt: $("#wxpusher-spt").value.trim() }),
+    });
+    toast(d.msg, "ok");
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    button.disabled = false;
+  }
+};
 ["#sched-enabled", "#sched-start", "#sched-end", "#sched-delay"].forEach((sel) => {
   const node = $(sel);
   if (!node) return;
